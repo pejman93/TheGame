@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Instrument_Serif } from "next/font/google";
 import "./globals.css";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 const serif = Instrument_Serif({
@@ -11,18 +12,45 @@ const serif = Instrument_Serif({
   display: "swap",
 });
 
-// Absolute base for link-preview images: your own domain if set, else Vercel's production address.
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "http://localhost:3000");
+const description =
+  "Send a birthday gift that turns into a game. A mysterious invitation, your voice turning creepy, inside jokes, fake breaking news, and a happy-birthday ending they'll never forget. Free, no app, ready in 3 minutes.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: "The Game: a birthday gift with a twist",
-  description:
-    "Send a link that looks like a gift. It turns into a strange little game made from your photos, inside jokes and voice, and ends in the happiest birthday surprise.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "The Game: birthday prank games you send as a link",
+    template: "%s · The Game",
+  },
+  description,
+  applicationName: SITE_NAME,
+  keywords: [
+    "birthday prank",
+    "birthday prank link",
+    "online birthday surprise",
+    "funny birthday surprise",
+    "birthday prank for friends",
+    "birthday surprise for girlfriend",
+    "birthday surprise for boyfriend",
+    "prank game",
+    "virtual birthday surprise",
+    "personalized birthday message",
+  ],
+  category: "games",
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: "The Game: a birthday gift with a twist",
+    description,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "The Game: a birthday gift with a twist",
+    description,
+  },
+  ...(process.env.GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
+    : {}),
 };
 
 export const viewport: Viewport = {

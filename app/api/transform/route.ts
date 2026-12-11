@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clientIp, rateLimit } from "@/lib/kv";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -16,6 +17,10 @@ export async function POST(req: Request) {
       { error: "not_configured", message: "Photo transforms are not set up yet." },
       { status: 503 },
     );
+  }
+
+  if (!(await rateLimit(`transform:${clientIp(req)}`, 12, 3600))) {
+    return NextResponse.json({ error: "That's enough restyling for now. Try again later." }, { status: 429 });
   }
 
   let image = "";

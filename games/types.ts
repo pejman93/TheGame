@@ -15,7 +15,8 @@ export interface VoiceCue {
   effect: VoiceEffect;
 }
 
-export type Stage =
+type StageBody =
+  /** `icon: "eyes"` shows the animated cat eyes instead of an emoji. */
   | { type: "gate"; icon: string; kicker?: string; title: string; text: string; button: string; note?: string }
   | {
       type: "voice";
@@ -51,12 +52,62 @@ export type Stage =
       poll?: { question: string; options: string[]; result: string };
     }
   | { type: "finale-gate"; icon: string; title: string; text: string; button: string }
-  | { type: "finale"; headline: string; subline: string };
+  | { type: "finale"; headline: string; subline: string }
+  // ---- stages of the flagship game, "The Game"
+  | {
+      /** A rapid psychological evaluation with a timer per question, then a profile. */
+      type: "intake";
+      title: string;
+      questions: { q: string; options: string[] }[];
+      verdict: string;
+    }
+  | {
+      /** The rules, revealed one by one, signed with a finger. The signature returns in the finale. */
+      type: "rules";
+      title: string;
+      rules: string[];
+      button: string;
+    }
+  | {
+      /** "We know things": a dossier built live from their own screen (time, device, battery, behaviour). */
+      type: "knows";
+      title: string;
+      /** Line that calls back to an intake answer; `{answer}` is replaced. */
+      callback?: string;
+    }
+  | {
+      /** A fake incoming call. Declining makes them call again. */
+      type: "call";
+      caller: string;
+      subtitle: string;
+      /** What the caller says (device voice + captions). `{voice}` plays the sender's clip through the phone. */
+      lines: string[];
+    }
+  | { /** "Whatever you do, do not tap the screen." */ type: "crack"; warning: string }
+  | {
+      /** A fake happy ending that crashes: the game is not over. */
+      type: "fake-end";
+      headline: string;
+      error: string;
+      lines: string[];
+      button: string;
+    }
+  | {
+      /** The leap of faith from a rooftop, landing in the real finale. */
+      type: "jump";
+      question: string;
+      button: string;
+    };
+
+/** Every stage may carry its own line for the sender's live timeline. */
+export type Stage = StageBody & { timeline?: string };
 
 export type StageType = Stage["type"];
 
 export interface GameScript {
   /** CSS theme applied while playing (the finale has its own look). */
-  theme: "office" | "haunt" | "admirer";
+  theme: "office" | "haunt" | "admirer" | "noir";
+  /** Show the "reality integrity" meter, which drops as the game goes on. */
+  hud?: boolean;
   build(cfg: SurpriseConfig): Stage[];
 }

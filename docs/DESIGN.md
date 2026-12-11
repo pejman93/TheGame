@@ -29,6 +29,30 @@ Then: copy the link, share it (system share sheet or WhatsApp) or preview it.
 `gate` (tap unlocks sound) → `voice note` (normal, then cut off) → game-specific escalation →
 `glitch` (voice distorted) → `blackout` (silence, then a whisper) → `finale-gate` → `finale`.
 
+## The flagship: The Game
+Inspired by the paranoid thrillers where a birthday present turns into a game and nothing is what it seems,
+with its own world: **Curiosity Inc.**, an Operator who is "watching, mostly in a supportive way", and a
+**reality meter** at the top of the screen that drops with every step.
+
+`gate` (invitation) → `voice` (sponsor's message, withheld) → `intake` (6 timed questions, profile, ACCEPTED
+stamp) → `rules` (revealed one by one, signed with a finger) → `chat` (the Operator) → `knows` (a dossier read
+from their own device: local time, device, battery, time played, escape attempts, hesitation, an intake answer;
+then "We know where you are." … "(In The Game.)") → `call` (Unknown calls; hang up and they call back; your
+voice through the phone) → `news` (the anchor talks to them directly) → `crack` ("do not tap the screen") →
+`glitch` → `fake-end` (confetti and song, record scratch, ERROR 418) → `jump` ("Do you trust {sender}?", hold to
+jump, fall through the city, crash through glass) → `finale`.
+
+## Why people keep playing (and keep sending)
+- **Curiosity gaps:** every step ends on a question (a withheld message, a call, "we know where you are").
+- **Variable surprises:** no two steps work the same way; the fake ending breaks the pattern right when they
+  relax.
+- **Investment pays back:** their answers, hesitation and signature return later in the dossier and the case file.
+- **A score worth sharing:** the case file and the share image (escape attempts, paranoia).
+- **Two loops:** the receiver passes it on (a chain with player numbers); the sender watches live in Mission
+  Control and comes back through "your traps".
+- **Lines we don't cross:** no money, passwords, real hacking or location tracking; the dossier says plainly that
+  nothing left the device; the 🎈 skip always works.
+
 ## Building blocks (stages)
 | Stage | What it does |
 |---|---|
@@ -44,7 +68,14 @@ Then: copy the link, share it (system share sheet or WhatsApp) or preview it.
 | candles | Light the candles, make a wish, they blow out. |
 | reveal | Blurred photo with clues, then "connection lost". |
 | finale-gate | "Final step: press to claim" (also re-unlocks audio). |
-| finale | Confetti, voice note (normal), birthday song, photos, typed message, replay buttons. |
+| intake | Timed psychological evaluation, then a profile with a stamp. |
+| rules | Rules revealed one at a time, signed with a finger on a signature pad. |
+| knows | A typed dossier built on the device (time, device, battery, behaviour). Nothing is sent. |
+| call | Fake incoming call from Unknown; declining makes them call back; speech + the sender's voice "through the phone". |
+| crack | "Do not tap the screen." Each tap cracks the glass; the third shatters it. Waiting earns "Now tap." |
+| fake-end | A fake finale (confetti, song) that crashes into ERROR 418. |
+| jump | Rooftop at night, "Do you trust…?", hold-to-jump, fall, glass, finale. |
+| finale | Confetti, voice note (normal), birthday song, photos, typed message, replay buttons, real gift/party, case file with share image, "pass it on". |
 
 ## Voice effects (Web Audio, in the browser)
 normal · warm (light reverb) · deep (slowed, low-passed, reverb) · demon (pitched way down, distorted,
@@ -58,6 +89,11 @@ are creepy, not ear-blasting.
 - Only media uploaded through the app can be referenced by a surprise.
 - Prompt transforms ask for recognizable, wholesome edits and block obviously harmful prompts.
 - The create page reminds senders to only use photos and voices of people who'd be okay with it.
+
+## Mission Control and storage limits
+Players report progress to `/api/progress`. With Redis (Upstash) every step is stored; without it, only
+"opened" and "reached the surprise" are written to Vercel Blob, because Blob's free plan allows about 2,000 writes
+a month. Mission Control links carry an HMAC key, so they can't be guessed from the surprise id.
 
 ## Roadmap
 - **v1 (done):** engine, create page (photos, voice, message, lock date), finale, 3 games.

@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AudioEngine } from "@/lib/client/audio-engine";
-import type { SurpriseConfig } from "@/lib/types";
+import { sendProgress } from "@/lib/client/progress";
+import type { ProgressEvent, SurpriseConfig, TrackingMode } from "@/lib/types";
 import type { Stage } from "@/games/types";
 import { SCRIPTS } from "@/games";
 import { Eyes } from "@/components/brand/Eyes";
@@ -18,8 +19,24 @@ import { Reveal } from "./stages/Reveal";
 import { FinaleGate } from "./stages/FinaleGate";
 import { Finale } from "./stages/Finale";
 import { News } from "./stages/News";
+import { Intake } from "./stages/Intake";
+import { Rules } from "./stages/Rules";
+import { Knows } from "./stages/Knows";
+import { Call } from "./stages/Call";
+import { Crack } from "./stages/Crack";
+import { FakeEnd } from "./stages/FakeEnd";
+import { Jump } from "./stages/Jump";
+import { labelOf, newSession, statsOf, type Session, type TrackKind } from "./shared";
 
-export function Player({ cfg, preview }: { cfg: SurpriseConfig; preview: boolean }) {
+export function Player({
+  cfg,
+  preview,
+  tracking = "off",
+}: {
+  cfg: SurpriseConfig;
+  preview: boolean;
+  tracking?: TrackingMode;
+}) {
   const audioRef = useRef<AudioEngine | null>(null);
   if (!audioRef.current) audioRef.current = new AudioEngine();
   const audio = audioRef.current;
@@ -37,6 +54,50 @@ export function Player({ cfg, preview }: { cfg: SurpriseConfig; preview: boolean
   const [muted, setMuted] = useState(false);
   const [locked, setLocked] = useState(() => isLocked(cfg, preview));
 
+  // What happens during this play-through: shown in the case file, reported to the sender.
+  const sessionRef = useRef<Session | null>(null);
+  if (!sessionRef.current) sessionRef.current = newSession();
+  const session = sessionRef.current;
+  const events = useRef<ProgressEvent[]>([]);
+  const report = tracking !== "off" && !preview;
+
+  const track = useCallback(
+    (kind: TrackKind | null, note?: string) => {
+      if (kind === "escape") session.escapes += 1;
+      if (kind === "tap") session.taps += 1;
+      if (kind === "fail") session.fails += 1;
+      if (note) session.notes.push({ t: new Date().toISOString(), label: note });
+    },
+    [session],
+  );
+
+  // Report progress to the sender's Mission Control. On a small storage plan only
+  // "opened" and "reached the surprise" are sent (see lib/kv.ts).
+  useEffect(() => {
+    if (!report || locked) return;
+    const st = stages[index];
+    if (!st) return;
+    const now = new Date().toISOString();
+    events.current.push(...session.notes.splice(0));
+    const label = labelOf(st);
+    events.current.push({ t: now, label });
+    events.current.sort((a, b) => a.t.localeCompare(b.t));
+    const finished = st.type === "finale";
+    if (tracking === "milestones" && index !== 0 && !finished) return;
+    const stats = statsOf(session);
+    if (finished && stats.escapes) events.current.push({ t: now, label: `Escape attempts in total: ${stats.escapes}` });
+    sendProgress({
+      id: cfg.id,
+      startedAt: new Date(session.startedAt).toISOString(),
+      stage: index,
+      total: stages.length,
+      label,
+      finished,
+      stats,
+      events: events.current.slice(-40),
+    });
+  }, [index, locked, report, tracking, stages, cfg.id, session]);
+
   useEffect(() => {
     audio.preload({ main: cfg.voice.main, creepy: cfg.voice.creepy });
     for (const p of cfg.photos) {
@@ -53,17 +114,23 @@ export function Player({ cfg, preview }: { cfg: SurpriseConfig; preview: boolean
   }, [index, stages, audio]);
 
   if (!script) return <div className="stage">This game is not available yet.</div>;
-  if (locked) return <Sealed cfg={cfg} onOpen={() => setLocked(false)} />;
+  if (locked) return <Sealed cfg={cfg} report={report && tracking === "full"} onOpen={() => setLocked(false)} />;
 
   const stage = stages[index];
   const next = () => setIndex((i) => Math.min(i + 1, stages.length - 1));
-  const gateIndex = stages.findIndex((s) => s.type === "finale-gate");
-  const canSkip = index > 0 && stage.type !== "finale-gate" && stage.type !== "finale";
+  // "Skip to the surprise" lands on the last tap before the finale (it also unlocks sound).
+  const gateIndex = stages.findIndex((s) => s.type === "finale-gate" || s.type === "jump");
+  const canSkip = index > 0 && index < gateIndex;
   const isFinale = stage.type === "finale";
+  const lastBeforeFinale = gateIndex > 0 ? gateIndex : stages.length - 1;
+  const integrity = Math.max(3, Math.round(100 - (index / lastBeforeFinale) * 97));
 
-  const props = { cfg, audio, next };
+  const props = { cfg, audio, next, session, track };
   return (
     <main className={`player ${isFinale ? "theme-finale" : `theme-${script.theme}`}`}>
+      {script.hud && index > 0 && !isFinale && (
+        <RealityMeter value={integrity} broken={stage.type === "fake-end" || stage.type === "glitch"} />
+      )}
       {/* `key` remounts each stage so its script starts fresh. */}
       <div key={index} className="stage-wrap">
         {renderStage(stage, props)}
@@ -98,6 +165,8 @@ export function Player({ cfg, preview }: { cfg: SurpriseConfig; preview: boolean
                 onClick={() => {
                   audio.unlock();
                   audio.stopAll();
+                  session.skipped = true;
+                  session.notes.push({ t: new Date().toISOString(), label: "Used the secret skip button 🎈" });
                   setAskSkip(false);
                   setIndex(gateIndex >= 0 ? gateIndex : stages.length - 1);
                 }}
@@ -116,7 +185,13 @@ export function Player({ cfg, preview }: { cfg: SurpriseConfig; preview: boolean
   );
 }
 
-type Common = { cfg: SurpriseConfig; audio: AudioEngine; next: () => void };
+type Common = {
+  cfg: SurpriseConfig;
+  audio: AudioEngine;
+  next: () => void;
+  session: Session;
+  track: (kind: TrackKind | null, note?: string) => void;
+};
 
 function renderStage(stage: Stage, p: Common) {
   switch (stage.type) {
@@ -146,7 +221,40 @@ function renderStage(stage: Stage, p: Common) {
       return <News stage={stage} {...p} />;
     case "finale":
       return <Finale stage={stage} {...p} />;
+    case "intake":
+      return <Intake stage={stage} {...p} />;
+    case "rules":
+      return <Rules stage={stage} {...p} />;
+    case "knows":
+      return <Knows stage={stage} {...p} />;
+    case "call":
+      return <Call stage={stage} {...p} />;
+    case "crack":
+      return <Crack stage={stage} {...p} />;
+    case "fake-end":
+      return <FakeEnd stage={stage} {...p} />;
+    case "jump":
+      return <Jump stage={stage} {...p} />;
   }
+}
+
+/** "Reality integrity": drops with every stage of The Game. */
+function RealityMeter({ value, broken }: { value: number; broken: boolean }) {
+  const bars = 10;
+  const lit = Math.ceil((value / 100) * bars);
+  return (
+    <div className={`hud ${broken ? "hud-broken" : ""} ${value < 30 ? "hud-low" : ""}`} aria-label={`Reality integrity ${value}%`}>
+      <span className="hud-label">REALITY</span>
+      <span className="hud-bars" aria-hidden>
+        {Array.from({ length: bars }, (_, i) => (
+          <i key={i} className={i < lit ? "on" : ""} />
+        ))}
+      </span>
+      <span className="hud-num" key={value}>
+        {broken ? "ERR" : `${value}%`}
+      </span>
+    </div>
+  );
 }
 
 function isLocked(cfg: SurpriseConfig, preview: boolean) {
@@ -155,8 +263,23 @@ function isLocked(cfg: SurpriseConfig, preview: boolean) {
 }
 
 /** Shown before the unlock time: a sealed package with a countdown. */
-function Sealed({ cfg, onOpen }: { cfg: SurpriseConfig; onOpen: () => void }) {
+function Sealed({ cfg, report, onOpen }: { cfg: SurpriseConfig; report: boolean; onOpen: () => void }) {
   const target = Date.parse(cfg.unlockAt ?? "");
+  // Tell the sender someone peeked early. It's the best part.
+  useEffect(() => {
+    if (!report) return;
+    const t = new Date().toISOString();
+    sendProgress({
+      id: cfg.id,
+      startedAt: t,
+      stage: 0,
+      total: 1,
+      label: "Tried to open it early. Still sealed 👀",
+      finished: false,
+      stats: { ms: 0, escapes: 0, taps: 0, fails: 0, paranoia: 0, skipped: false },
+      events: [{ t, label: "Tried to open it early. Still sealed 👀" }],
+    });
+  }, [cfg.id, report]);
   // Starts empty so the server and browser render the same HTML; ticks after mount.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {

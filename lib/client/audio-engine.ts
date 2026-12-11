@@ -28,7 +28,14 @@ export type SfxName =
   | "whoosh"
   | "sparkle"
   | "static"
-  | "news";
+  | "news"
+  | "ring"
+  | "crack"
+  | "shatter"
+  | "scratch"
+  | "stamp"
+  | "hangup"
+  | "type";
 
 type AC = typeof AudioContext;
 
@@ -572,6 +579,59 @@ export class AudioEngine {
         this.tone(90, t + 0.6, 0.6, "sine", 0.7, 45);
         break;
       }
+      case "ring": {
+        // One ring of an unfamiliar phone: a fast two-note trill, twice.
+        for (let burst = 0; burst < 2; burst++) {
+          for (let i = 0; i < 10; i++) {
+            const at = t + burst * 0.75 + i * 0.055;
+            this.tone(i % 2 ? 1318 : 1046, at, 0.06, "triangle", 0.12);
+          }
+        }
+        break;
+      }
+      case "crack":
+        this.noiseBurst(t, 0.05, 0.45, 4200);
+        this.noiseBurst(t + 0.03, 0.12, 0.18, 2600);
+        for (let i = 0; i < 4; i++) this.tone(3200 + Math.random() * 3200, t + 0.02 + i * 0.04, 0.12, "sine", 0.05);
+        this.tone(140, t, 0.12, "sine", 0.4, 60);
+        break;
+      case "shatter":
+        for (let i = 0; i < 14; i++) {
+          const at = t + Math.random() * 0.7;
+          this.noiseBurst(at, 0.03 + Math.random() * 0.1, 0.3, 2500 + Math.random() * 5000);
+          this.tone(2600 + Math.random() * 4400, at, 0.18, "sine", 0.05);
+        }
+        this.tone(120, t, 0.3, "sine", 0.6, 40);
+        break;
+      case "scratch": {
+        // Record scratch, then a tape slowing to a stop.
+        const s = ctx.createBufferSource();
+        s.buffer = this.getNoise();
+        const f = this.filter("bandpass", 2200, 3);
+        f.frequency.setValueAtTime(2200, t);
+        f.frequency.exponentialRampToValueAtTime(380, t + 0.16);
+        f.frequency.exponentialRampToValueAtTime(1900, t + 0.32);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+        s.connect(f).connect(g).connect(this.out);
+        this.track(s);
+        s.start(t);
+        s.stop(t + 0.4);
+        this.tone(220, t + 0.35, 0.7, "sawtooth", 0.06, 30);
+        break;
+      }
+      case "stamp":
+        this.tone(95, t, 0.25, "sine", 0.8, 45);
+        this.noiseBurst(t, 0.04, 0.35, 900);
+        break;
+      case "hangup":
+        for (let i = 0; i < 3; i++) this.tone(480, t + i * 0.32, 0.16, "sine", 0.14);
+        break;
+      case "type":
+        this.noiseBurst(t, 0.012, 0.12, 3500 + Math.random() * 2000);
+        break;
     }
   }
 

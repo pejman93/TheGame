@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { saveFile } from "@/lib/storage";
 import { newId } from "@/lib/ids";
+import { clientIp, rateLimit } from "@/lib/kv";
 
 export const runtime = "nodejs";
 
@@ -14,6 +15,9 @@ const MAX_BYTES = 4 * 1024 * 1024;
 
 /** Upload one photo or voice clip as the raw request body. */
 export async function POST(req: Request) {
+  if (!(await rateLimit(`upload:${clientIp(req)}`, 60, 3600))) {
+    return NextResponse.json({ error: "Too many uploads. Try again in a while." }, { status: 429 });
+  }
   const type = (req.headers.get("content-type") ?? "").split(";")[0].trim();
   const ext = TYPES[type];
   if (!ext) return NextResponse.json({ error: "Unsupported file type" }, { status: 415 });

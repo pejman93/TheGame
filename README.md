@@ -23,6 +23,7 @@ finale before the birthday song. All effects run live in the browser with the We
 
 | Game | Status | The trick | The reveal |
 |---|---|---|---|
+| 🐈‍⬛ **The Game** (flagship) | ✅ Playable | An invitation from Curiosity Inc.: a timed psych test, rules signed with a finger, a dossier of what The Game "knows", a call from Unknown, breaking news, a screen that cracks, a fake ending and a rooftop | They hold to jump, fall through the city and crash into their birthday |
 | 📦 The Gift Department | ✅ Playable | Absurd terms, endless loading, a polite agent who slowly loses it | The paperwork was a birthday card |
 | 🕯️ The Haunting | ✅ Playable | A ghost takes over the screen; your voice comes back wrong | The ghost just wanted to sing happy birthday |
 | 💌 Secret Admirer | ✅ Playable | Anonymous messages that get a little too intense | It was you all along |
@@ -37,12 +38,24 @@ finale before the birthday song. All effects run live in the browser with the We
 Every game also has a **fake breaking-news broadcast** about the birthday person, with their photo, a news
 ticker made from your inside jokes and an anchor who says their name out loud.
 
-Every game takes 3–5 minutes, has a hidden 🎈 "skip to the surprise" button, and always ends happy.
+Every game takes 3–6 minutes, has a hidden 🎈 "skip to the surprise" button, and always ends happy.
+
+## The loops that keep it spreading
+
+- **Case file (receiver).** The finale closes their case: time in the game, escape attempts, forbidden taps,
+  paranoia score and their own finger signature. "Share my result" makes a 1080×1350 image for stories.
+- **Pass it on (receiver → new sender).** "Whose birthday is next?" starts a new surprise that continues the
+  chain ("Ali will be player #2 in this chain").
+- **Mission Control (sender).** A private link shows the moment they open it, every step, every escape attempt,
+  and when they reach the surprise. "Your traps" on the home page leads back to it.
+- **A real ending.** Optionally add a real gift link or the place and time of a real party; it's revealed last.
 
 ## Tech
 
 - [Next.js](https://nextjs.org) (App Router, TypeScript), deployed on [Vercel](https://vercel.com)
 - [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) for photos, voice notes and saved surprises
+- Optional Redis ([Upstash](https://upstash.com) through Vercel Storage) for live Mission Control, counters and
+  rate limits
 - [OpenRouter](https://openrouter.ai) for "transform my photo with a prompt" (optional)
 - Web Audio API for voice effects, sound effects and the synthesized birthday song: no audio files needed
 
@@ -61,9 +74,20 @@ Without `OPENROUTER_API_KEY`, everything works and the original photos are used.
 
 1. Import this repository in Vercel (framework: Next.js, no extra settings).
 2. **Storage → Create → Blob**, and connect it to the project. This adds `BLOB_READ_WRITE_TOKEN` automatically.
-3. **Settings → Environment Variables**: add `OPENROUTER_API_KEY` (and optionally `OPENROUTER_IMAGE_MODEL`,
-   `NEXT_PUBLIC_SITE_URL`).
-4. Redeploy.
+3. Optional but recommended: **Storage → Upstash for Redis** (free), connected to the project. Without it,
+   Mission Control only shows "opened" and "reached the surprise", to stay inside Blob's free write quota.
+4. **Settings → Environment Variables**: add `OPENROUTER_API_KEY` (and optionally `OPENROUTER_IMAGE_MODEL`,
+   `NEXT_PUBLIC_SITE_URL`, `THEGAME_SECRET`, `GOOGLE_SITE_VERIFICATION`).
+5. Redeploy.
+
+### Custom domain (thegame.pejlab.com)
+Add the domain under **Settings → Domains** in Vercel, then in Cloudflare add a `CNAME` record named
+`thegame` pointing to the target Vercel shows, with the proxy **off** (grey cloud, "DNS only").
+
+### Search engines
+The site has a sitemap (`/sitemap.xml`), `robots.txt`, canonical links, structured data and one page per prank
+(`/pranks/...`). Surprises (`/play/...`) and Mission Control (`/watch/...`) are never indexed. To get listed
+faster, add the domain in Google Search Console and submit `https://<your domain>/sitemap.xml`.
 
 Never commit API keys. They only live in Vercel's environment variables (or your local `.env.local`).
 
@@ -77,26 +101,35 @@ Never commit API keys. They only live in Vercel's environment variables (or your
 ```
 app/
   page.tsx                 home page
+  pranks/                  one public page per prank (for search engines)
   create/page.tsx          sender: step-by-step creator (one question per screen)
   play/[id]/page.tsx       receiver: plays the surprise
+  watch/[id]/page.tsx      sender: Mission Control (private, signed link)
+  sitemap.ts, robots.ts    search engine files
   api/upload               stores a photo or voice clip
   api/transform            photo + prompt → new image (OpenRouter)
-  api/surprise             saves a finished surprise, returns its id
+  api/surprise             saves a finished surprise, returns its id and Mission Control key
+  api/progress             receives play progress; Mission Control reads it
   api/media/[...key]       serves local files in development
 components/
   brand/                   logo and the animated cat-eyes mark
   creator/                 step-by-step wizard, photo picker, mic recorder
-  player/                  game engine, stages, finale, confetti
+  player/                  game engine, stages, finale, case file, confetti
+  watch/                   Mission Control and "your traps"
+  site/                    footer and structured data
 games/                     one script per game (list of stages)
 lib/
   client/audio-engine.ts   voice effects, sound effects, birthday song
   games.ts                 game catalog
   storage.ts               Vercel Blob / local storage
+  kv.ts                    optional Redis: tracking mode, counters, rate limits
+  progress.ts              live progress storage for Mission Control
+  secret.ts                signed private links
   validate.ts              input validation
 docs/DESIGN.md             product design and roadmap
 ```
 
 ### Adding a new game
 Write a script in `games/` that returns a list of stages (gate, chat, terms, loading, captcha, glitch,
-news, blackout, candles, reveal, finale-gate, finale), register it in `games/index.ts`, and set `available: true`
-in `lib/games.ts`.
+news, blackout, candles, reveal, intake, rules, knows, call, crack, fake-end, jump, finale-gate, finale), register
+it in `games/index.ts`, and set `available: true` (plus `seo` text for its public page) in `lib/games.ts`.

@@ -4,7 +4,7 @@ import type { StageProps } from "../shared";
 
 const DODGE_LINES = ["Decline", "Nope", "Not available", "Nice try", "Still no", "😏"];
 
-export function Terms({ stage, audio, next }: StageProps<"terms">) {
+export function Terms({ stage, audio, next, track }: StageProps<"terms">) {
   const [checked, setChecked] = useState<boolean[]>(() => stage.items.map(() => false));
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dodges, setDodges] = useState(0);
@@ -21,6 +21,7 @@ export function Terms({ stage, audio, next }: StageProps<"terms">) {
     const y = -20 - Math.random() * 90;
     setOffset({ x, y });
     setDodges((d) => d + 1);
+    track("escape", dodges === 0 ? "Tried to decline the terms" : undefined);
     audio.sfx("pop");
   };
 

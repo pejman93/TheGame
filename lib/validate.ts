@@ -1,4 +1,5 @@
 import { getGame } from "./games";
+import { ID_PATTERN } from "./ids";
 import { isOwnMediaUrl } from "./storage";
 import type { SurpriseInput } from "./types";
 
@@ -57,8 +58,39 @@ export function parseSurpriseInput(
     unlockAt = new Date(t).toISOString();
   }
 
+  const x = (b.extras ?? {}) as Record<string, unknown>;
+  const extras: NonNullable<SurpriseInput["extras"]> = {};
+  const party = str(x.party, 140);
+  if (party) extras.party = party;
+  const giftUrl = str(x.giftUrl, 400);
+  if (giftUrl) {
+    let ok = false;
+    try {
+      const u = new URL(giftUrl);
+      ok = u.protocol === "https:" && Boolean(u.hostname.includes("."));
+    } catch {
+      ok = false;
+    }
+    if (!ok) return { ok: false, error: "The gift link should start with https://" };
+    extras.giftUrl = giftUrl;
+  }
+
+  const chainFrom = str(b.chainFrom, 40);
+
   return {
     ok: true,
-    value: { game: game.id, recipientName, senderName, age, message, jokes, photos, voice, unlockAt },
+    value: {
+      game: game.id,
+      recipientName,
+      senderName,
+      age,
+      message,
+      jokes,
+      photos,
+      voice,
+      unlockAt,
+      ...(Object.keys(extras).length ? { extras } : {}),
+      ...(ID_PATTERN.test(chainFrom) ? { chainFrom } : {}),
+    },
   };
 }

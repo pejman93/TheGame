@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { sleep, type StageProps } from "../shared";
 
-export function Loading({ stage, audio, next }: StageProps<"loading">) {
+export function Loading({ stage, audio, next, track }: StageProps<"loading">) {
   const [progress, setProgress] = useState(0);
   const [speed, setSpeed] = useState(2);
   const [msg, setMsg] = useState(stage.messages[0] ?? "");
@@ -60,6 +60,7 @@ export function Loading({ stage, audio, next }: StageProps<"loading">) {
           className="btn btn-ghost small"
           onClick={() => {
             audio.sfx("error");
+            track("escape", "Tried to cancel the loading bar");
             setToast("Cancelling is not available during birthday season.");
             setTimeout(() => setToast(""), 2500);
           }}

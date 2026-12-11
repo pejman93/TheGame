@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Player } from "@/components/player/Player";
 import { getGame } from "@/lib/games";
 import { ID_PATTERN } from "@/lib/ids";
+import { trackingMode } from "@/lib/kv";
 import { readJson } from "@/lib/storage";
 import type { SurpriseConfig } from "@/lib/types";
 
@@ -19,7 +20,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const cfg = await load(id);
   const game = cfg ? getGame(cfg.game) : undefined;
   return {
-    title: game?.shareTitle ?? "You have a package",
+    // "absolute" keeps the site name out of the tab title, so nothing gets spoiled.
+    title: { absolute: game?.shareTitle ?? "You have a package" },
     description: game?.shareDescription,
     robots: { index: false, follow: false },
     openGraph: {
@@ -46,5 +48,5 @@ export default async function PlayPage({
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const cfg = await load(id);
   if (!cfg) notFound();
-  return <Player cfg={cfg} preview={sp.preview === "1"} />;
+  return <Player cfg={cfg} preview={sp.preview === "1"} tracking={trackingMode()} />;
 }

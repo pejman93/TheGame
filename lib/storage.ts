@@ -10,7 +10,7 @@ import path from "path";
  */
 
 const LOCAL_ROOT = path.join(process.cwd(), ".data");
-export const KEY_PATTERN = /^(media|surprises)\/[A-Za-z0-9_-]+\.(jpg|png|webp|wav|json)$/;
+export const KEY_PATTERN = /^(media|surprises|progress)\/[A-Za-z0-9_-]+\.(jpg|png|webp|wav|json)$/;
 
 export function usingBlob(): boolean {
   return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
@@ -24,6 +24,7 @@ export async function saveFile(
   key: string,
   data: Buffer | string,
   contentType: string,
+  opts: { overwrite?: boolean; maxAge?: number } = {},
 ): Promise<string> {
   assertKey(key);
   if (usingBlob()) {
@@ -31,7 +32,8 @@ export async function saveFile(
       access: "public",
       contentType,
       addRandomSuffix: false,
-      cacheControlMaxAge: 60 * 60 * 24 * 30,
+      allowOverwrite: opts.overwrite ?? false,
+      cacheControlMaxAge: opts.maxAge ?? 60 * 60 * 24 * 30,
     });
     return blob.url;
   }

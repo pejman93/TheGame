@@ -10,7 +10,7 @@ const FAILS = [
 
 type Tile = { kind: "photo"; url: string } | { kind: "emoji"; e: string };
 
-export function Captcha({ stage, cfg, audio, next }: StageProps<"captcha">) {
+export function Captcha({ stage, cfg, audio, next, track }: StageProps<"captcha">) {
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [error, setError] = useState("");
@@ -27,6 +27,7 @@ export function Captcha({ stage, cfg, audio, next }: StageProps<"captcha">) {
   const verify = () => {
     if (attempt < FAILS.length) {
       audio.sfx("error");
+      track("fail", attempt === 0 ? "Failed the security check" : undefined);
       setError(FAILS[attempt](cfg.recipientName));
       setAttempt((a) => a + 1);
       setSelected(new Set());

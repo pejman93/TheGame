@@ -5,6 +5,7 @@ import { Eyes } from "@/components/brand/Eyes";
 import { Logo } from "@/components/brand/Logo";
 import { AudioEngine } from "@/lib/client/audio-engine";
 import { dataUrlToBlob, resizeImage } from "@/lib/client/image";
+import { saveTrap } from "@/lib/client/traps";
 import { GAMES, getGame } from "@/lib/games";
 import type { GameId, SurpriseInput } from "@/lib/types";
 import { MicRecorder } from "./MicRecorder";
@@ -22,7 +23,16 @@ async function upload(blob: Blob): Promise<string> {
   return data.url as string;
 }
 
-export function Wizard({ initialGame, transformEnabled }: { initialGame?: GameId; transformEnabled: boolean }) {
+export function Wizard({
+  initialGame,
+  transformEnabled,
+  chainFrom,
+}: {
+  initialGame?: GameId;
+  transformEnabled: boolean;
+  /** Set when this surprise is made from another one's finale ("pass it on"). */
+  chainFrom?: string;
+}) {
   const engine = useRef<AudioEngine | null>(null);
   if (!engine.current) engine.current = new AudioEngine();
 
@@ -40,11 +50,14 @@ export function Wizard({ initialGame, transformEnabled }: { initialGame?: GameId
   const [message, setMessage] = useState("");
   const [when, setWhen] = useState<"now" | "date">("now");
   const [date, setDate] = useState("");
+  const [showExtras, setShowExtras] = useState(false);
+  const [party, setParty] = useState("");
+  const [giftUrl, setGiftUrl] = useState("");
 
   const [creating, setCreating] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-  const [resultId, setResultId] = useState<string | null>(null);
+  const [result, setResult] = useState<{ id: string; watchKey: string | null; depth: number } | null>(null);
 
   const id = STEPS[step];
   const info = game ? getGame(game) : undefined;
@@ -63,7 +76,7 @@ export function Wizard({ initialGame, transformEnabled }: { initialGame?: GameId
     photos: true,
     voice: true,
     jokes: true,
-    message: Boolean(message.trim()),
+    message: Boolean(message.trim()) && (!giftUrl.trim() || /^https:\/\/[^\s.]+\.[^\s]+$/i.test(giftUrl.trim())),
     delivery: when === "now" || Boolean(date),
   };
 
@@ -112,6 +125,8 @@ export function Wizard({ initialGame, transformEnabled }: { initialGame?: GameId
         photos: photoUrls,
         voice,
         unlockAt: when === "date" && date ? new Date(`${date}T00:00:00`).toISOString() : undefined,
+        extras: party.trim() || giftUrl.trim() ? { party: party.trim() || undefined, giftUrl: giftUrl.trim() || undefined } : undefined,
+        chainFrom,
       };
       const res = await fetch("/api/surprise", {
         method: "POST",
@@ -120,7 +135,10 @@ export function Wizard({ initialGame, transformEnabled }: { initialGame?: GameId
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.id) throw new Error(data.error ?? "Couldn't save your surprise. Please try again.");
-      setResultId(data.id);
+      if (data.watchKey) {
+        saveTrap({ id: data.id, k: data.watchKey, name: recipient.trim(), game, at: new Date().toISOString() });
+      }
+      setResult({ id: data.id, watchKey: data.watchKey ?? null, depth: data.chain?.depth ?? 1 });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -128,9 +146,20 @@ export function Wizard({ initialGame, transformEnabled }: { initialGame?: GameId
     setStatus("");
   }
 
-  if (resultId && info) {
-    return <Done id={resultId} recipient={recipient} shareTitle={info.shareTitle} onAgain={() => location.assign("/create")} />;
+  if (result && info) {
+    return (
+      <Done
+        id={result.id}
+        watchKey={result.watchKey}
+        depth={result.depth}
+        recipient={recipient}
+        shareTitle={info.shareTitle}
+        onAgain={() => location.assign("/create")}
+      />
+    );
   }
+
+  const flagship = game === "the-game";
 
   const question: Record<StepId, { title: string; sub: string }> = {
     game: { title: "Which prank?", sub: "Each one gets strange in its own way, and all of them end in the same happy surprise." },
@@ -144,13 +173,18 @@ export function Wizard({ initialGame, transformEnabled }: { initialGame?: GameId
     },
     voice: {
       title: "Now, your voice",
-      sub: "Say something to them. It plays normally at the start, comes back creepy in the middle and sweet again at the end.",
+      sub: flagship
+        ? "Say something to them. It starts normal, comes back through a mysterious phone call and a crashing system, and ends sweet."
+        : "Say something to them. It plays normally at the start, comes back creepy in the middle and sweet again at the end.",
     },
     jokes: {
       title: `Something only ${name} would get`,
       sub: "Up to three inside jokes. They turn into legal clauses, news headlines and whispers.",
     },
-    message: { title: `Your message to ${name}`, sub: "The last thing they read, after all the chaos. Make it count." },
+    message: {
+      title: `Your message to ${name}`,
+      sub: "The last thing they read, after all the chaos. Make it count.",
+    },
     delivery: { title: "When should it open?", sub: "You can send the link today either way." },
   };
 
@@ -187,6 +221,7 @@ export function Wizard({ initialGame, transformEnabled }: { initialGame?: GameId
               {info.emoji} {info.title}
             </div>
           )}
+          {chainFrom && step === 0 && <div className="chain-banner">🎲 You&apos;re passing The Game on. The chain continues.</div>}
           <h1 className="wiz-q">{question[id].title}</h1>
           <p className="wiz-sub">{question[id].sub}</p>
 
@@ -205,7 +240,10 @@ export function Wizard({ initialGame, transformEnabled }: { initialGame?: GameId
                     {g.emoji}
                   </span>
                   <span className="choice-text">
-                    <strong>{g.title}</strong>
+                    <strong>
+                      {g.title}
+                      {g.flagship && <em className="tag">Flagship</em>}
+                    </strong>
                     <span>{g.pitch}</span>
                   </span>
                   <span className="choice-check" aria-hidden>
@@ -272,7 +310,11 @@ export function Wizard({ initialGame, transformEnabled }: { initialGame?: GameId
                 value={mainVoice}
                 onChange={setMainVoice}
                 engine={engine.current}
-                suggestion={`Happy birthday ${recipient.trim() || "you"}! I broke your phone, so buy a new one for the new age.`}
+                suggestion={
+                  flagship
+                    ? `Happy birthday ${recipient.trim() || "you"}… I'm so sorry for what's about to happen.`
+                    : `Happy birthday ${recipient.trim() || "you"}! I broke your phone, so buy a new one for the new age.`
+                }
               />
               {showCreepy || creepyVoice ? (
                 <div className="voice-extra">
@@ -283,7 +325,7 @@ export function Wizard({ initialGame, transformEnabled }: { initialGame?: GameId
                     value={creepyVoice}
                     onChange={setCreepyVoice}
                     engine={engine.current}
-                    suggestion="Don't close this window…"
+                    suggestion={flagship ? "Don't trust anyone. Not even me." : "Don't close this window…"}
                   />
                 </div>
               ) : (
@@ -355,6 +397,39 @@ export function Wizard({ initialGame, transformEnabled }: { initialGame?: GameId
                 onChange={(e) => setMessage(e.target.value)}
               />
               <span className="counter">{message.length}/800</span>
+              {showExtras || party || giftUrl ? (
+                <div className="extras">
+                  <p className="field-label">A real surprise at the end (optional)</p>
+                  <label className="field">
+                    <span>Where & when is the party?</span>
+                    <input
+                      className="field-input"
+                      value={party}
+                      maxLength={140}
+                      placeholder="Café Roma, Saturday 8pm. Act surprised."
+                      onChange={(e) => setParty(e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Link to a real gift</span>
+                    <input
+                      className="field-input"
+                      inputMode="url"
+                      value={giftUrl}
+                      maxLength={400}
+                      placeholder="https://… (gift card, tickets, playlist)"
+                      onChange={(e) => setGiftUrl(e.target.value)}
+                    />
+                  </label>
+                  {giftUrl.trim() && !/^https:\/\/[^\s.]+\.[^\s]+$/i.test(giftUrl.trim()) && (
+                    <p className="form-error">The gift link should start with https://</p>
+                  )}
+                </div>
+              ) : (
+                <button type="button" className="text-btn" onClick={() => setShowExtras(true)}>
+                  + Add a real gift or party (optional)
+                </button>
+              )}
             </div>
           )}
 
@@ -431,11 +506,15 @@ export function Wizard({ initialGame, transformEnabled }: { initialGame?: GameId
 
 function Done({
   id,
+  watchKey,
+  depth,
   recipient,
   shareTitle,
   onAgain,
 }: {
   id: string;
+  watchKey: string | null;
+  depth: number;
   recipient: string;
   shareTitle: string;
   onAgain: () => void;
@@ -487,6 +566,21 @@ function Done({
         </a>
       </div>
       <p className="fine-print">The preview skips the birthday lock. The link above keeps it.</p>
+      {depth > 1 && <p className="chain-note">🎲 {recipient} will be player #{depth} in this chain.</p>}
+      {watchKey && (
+        <div className="mc-card">
+          <div className="mc-eyes" aria-hidden>
+            👁
+          </div>
+          <div>
+            <strong>Mission Control</strong>
+            <p>See the moment {recipient} opens it, and how far they get. Only you have this link.</p>
+            <a className="btn btn-primary" href={`/watch/${id}?k=${encodeURIComponent(watchKey)}`}>
+              Watch them play
+            </a>
+          </div>
+        </div>
+      )}
       <div className="done-foot">
         <button className="text-btn" onClick={onAgain}>
           Make another one
