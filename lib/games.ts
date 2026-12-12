@@ -51,7 +51,7 @@ export const GAMES: GameInfo[] = [
         "An invitation arrives: they have been entered into The Game. It can't be returned.",
         "A timed psychological evaluation, then the rules, signed with their own finger.",
         "The Operator starts chatting. Then a dossier of things The Game knows about them, read from their own screen.",
-        "A phone call from Unknown, with your voice somewhere in the static, and breaking news about them.",
+        "A phone call from Unknown, with your voice somewhere in the static. Then breaking news about them, where the anchor's head suddenly turns into theirs.",
         "\"Whatever you do, do not tap the screen.\" They tap. It cracks.",
         "A happy ending… that crashes. ERROR 418: that was not the surprise.",
         "A rooftop. \"Do you trust them?\" They hold to jump, fall through the city and crash into their birthday party: your voice, the song, your photos and your message.",
@@ -82,7 +82,7 @@ export const GAMES: GameInfo[] = [
         "Gerald from the Gift Department needs them to accept the Terms & Conditions, which include your inside jokes.",
         "The Decline button runs away. The loading bar reaches 99% and starts over.",
         "A security check: \"select all images of them being dramatic\". It fails. Twice.",
-        "Breaking news about their birthday, then Gerald starts acting strange and the system crashes.",
+        "Breaking news about their birthday (the anchor keeps turning into them), then Gerald starts acting strange and the system crashes.",
         "Silence. Then the finale: confetti, your voice, the birthday song and your message.",
       ],
     },
@@ -110,7 +110,7 @@ export const GAMES: GameInfo[] = [
         "One unread message from an unknown sender.",
         "Ghost text appears letter by letter. A low rumble starts.",
         "Your voice plays backwards, deep and demonic.",
-        "Breaking news reports strange activity around them, and the anchor's voice drops.",
+        "Breaking news reports strange activity around them. The anchor's head becomes theirs, and his voice drops.",
         "They light the candles and make a wish. The candles blow out. A whisper.",
         "The ghost just wanted to sing happy birthday: confetti, your voice, your message.",
       ],
@@ -224,6 +224,13 @@ export const GAMES: GameInfo[] = [
 ];
 
 export const PLAYABLE = GAMES.filter((g) => g.available);
+
+/**
+ * Games whose breaking news is about the birthday person, so their face can
+ * take over the anchor's head. (In Secret Admirer the photo is of the sender,
+ * the mystery: showing it would spoil the reveal.)
+ */
+export const FACE_SWAP_GAMES: GameId[] = ["the-game", "gift-department", "the-haunting"];
 
 export function getGame(id: string): GameInfo | undefined {
   return GAMES.find((g) => g.id === id);

@@ -15,6 +15,13 @@ export interface SurprisePhoto {
   url: string;
 }
 
+/** A head cut out of one of the photos (on the creator's device), for the news anchor. */
+export interface SurpriseHead {
+  url: string;
+  /** Mouth line in the cut-out, 0 (top) to 1 (bottom). */
+  mouth: number;
+}
+
 /** Something real waiting at the end of the game (all optional). */
 export interface SurpriseExtras {
   /** Where and when the real party is, e.g. "Café Roma, Saturday 8pm". */
@@ -43,6 +50,8 @@ export interface SurpriseConfig {
   message: string;
   jokes: string[];
   photos: SurprisePhoto[];
+  /** Takes over the news anchor's head during the breaking news. */
+  head?: SurpriseHead;
   voice: {
     /** The main voice note: normal at the start, warped in the middle, normal at the end. */
     main?: string;

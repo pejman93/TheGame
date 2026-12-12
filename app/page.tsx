@@ -68,9 +68,14 @@ export default async function Home() {
             Send a link that looks like a gift. It pulls them into a strange little game made from your photos, your
             inside jokes and your voice, and ends in the happiest surprise.
           </p>
-          <Link href="/create" className="btn btn-primary btn-lg">
-            Create a surprise
-          </Link>
+          <div className="hero-ctas">
+            <Link href="/create" className="btn btn-primary btn-lg">
+              Create a surprise
+            </Link>
+            <Link href="/demo/the-game" className="btn btn-quiet btn-lg">
+              ▶ Play the demo
+            </Link>
+          </div>
           <p className="fine-print">
             Free · No app · Takes 3 minutes · Always ends happy
             {played && played >= 25 ? ` · ${played.toLocaleString("en-US")} people pulled in so far` : ""}
@@ -97,6 +102,7 @@ export default async function Home() {
                 <li>Timed psych test</li>
                 <li>Rules signed with a finger</li>
                 <li>A call from Unknown</li>
+                <li>Breaking news, starring their face</li>
                 <li>&ldquo;Don&apos;t tap the screen&rdquo;</li>
                 <li>A fake ending</li>
                 <li>The jump</li>
@@ -104,6 +110,10 @@ export default async function Home() {
               <span className="btn btn-primary">Set the trap →</span>
             </Link>
             <p className="center small">
+              <Link href={`/demo/${flagship.id}`} className="text-btn">
+                ▶ Play it yourself first
+              </Link>
+              <span aria-hidden> · </span>
               <Link href={`/pranks/${flagship.id}`} className="text-btn">
                 How The Game plays →
               </Link>

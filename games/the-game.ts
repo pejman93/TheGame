@@ -1,3 +1,4 @@
+import { isPreview } from "@/lib/demo";
 import { clean } from "./text";
 import type { GameScript } from "./types";
 
@@ -12,7 +13,7 @@ export const theGame: GameScript = {
     const n = cfg.recipientName;
     const N = n.toUpperCase();
     const s = cfg.senderName;
-    const ref = cfg.id.slice(0, 4).toUpperCase();
+    const ref = (isPreview(cfg) ? "X7Q2" : cfg.id.slice(0, 4)).toUpperCase();
     const joke = cfg.jokes[0] ? clean(cfg.jokes[0]) : "";
 
     return [

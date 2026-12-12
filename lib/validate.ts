@@ -1,4 +1,4 @@
-import { getGame } from "./games";
+import { FACE_SWAP_GAMES, getGame } from "./games";
 import { ID_PATTERN } from "./ids";
 import { isOwnMediaUrl } from "./storage";
 import type { SurpriseInput } from "./types";
@@ -42,6 +42,17 @@ export function parseSurpriseInput(
         .slice(0, 3)
         .map((url) => ({ url }))
     : [];
+
+  // The news anchor's head, cut out of a photo on the creator's device.
+  let head: SurpriseInput["head"];
+  const hd = (b.head ?? null) as { url?: unknown; mouth?: unknown } | null;
+  if (hd && typeof hd === "object" && FACE_SWAP_GAMES.includes(game.id)) {
+    const url = str(hd.url, 300);
+    const mouth = Number(hd.mouth);
+    if (url && isOwnMediaUrl(url) && Number.isFinite(mouth)) {
+      head = { url, mouth: Math.round(Math.min(0.95, Math.max(0.4, mouth)) * 1000) / 1000 };
+    }
+  }
 
   const v = (b.voice ?? {}) as Record<string, unknown>;
   const voice: SurpriseInput["voice"] = {};
@@ -87,6 +98,7 @@ export function parseSurpriseInput(
       message,
       jokes,
       photos,
+      ...(head ? { head } : {}),
       voice,
       unlockAt,
       ...(Object.keys(extras).length ? { extras } : {}),

@@ -17,13 +17,20 @@ and follow the pointer.
 A step-by-step creator, one question per screen, with a progress bar, Back, and Skip on optional steps:
 1. Which prank? (skipped when a game was picked on the home page)
 2. Who's the birthday? (name, optional age, your name)
-3. Photos (optional, up to 3; "Restyle" appears only when photo transforms are switched on)
+3. Photos (optional, up to 3; "Restyle" appears only when photo transforms are switched on). For games with the
+   face swap, a card finds the face on the device and shows the anchor wearing it, live, with Adjust and Turn off.
 4. Your voice (one big mic button, "Hear it creepy" preview, optional creepy line)
 5. Inside jokes (optional, up to 3)
 6. Your message
 7. When should it open? Right away, or on their birthday (sealed with a countdown)
 
 Then: copy the link, share it (system share sheet or WhatsApp) or preview it.
+
+**Seeing it before sending it.** The game picker offers a 2-minute demo of any prank. From step 2 on, a 👀 Preview
+button (and a big one on the last step) plays the real game full screen with everything entered so far; sample
+details fill whatever isn't filled in yet. Photos and voice notes play straight from the device, nothing is
+uploaded or reported. The public `/demo/<game>` pages do the same for visitors, with an optional selfie, and end
+with "Make one for a friend".
 
 ## Receiver flow (shared skeleton)
 `gate` (tap unlocks sound) → `voice note` (normal, then cut off) → game-specific escalation →
@@ -63,7 +70,7 @@ jump, fall through the city, crash through glass) → `finale`.
 | loading | Endless loading bar: 99%, "Recalculating…", back down, then done. |
 | captcha | "Select all images of {name} being dramatic", using the sender's photos. Always fails twice. |
 | glitch | Full-screen breakdown with distorted voice, static and vibration. |
-| news | Fake breaking-news broadcast about the birthday person: fictional channel, LIVE badge, their photo "on the scene", headline bar, ticker built from inside jokes, a news jingle, an anchor voice (the device's built-in text-to-speech) with captions, and an optional live poll. The Haunting's version ends with the anchor's voice dropping deep and slow; Secret Admirer shows the blurred "suspect". |
+| news | Fake breaking-news broadcast: a studio with a (fictional) anchor at his desk, LIVE badge, their photo in an "over the shoulder" box, headline bar, ticker built from inside jokes, a news jingle and an anchor voice (the device's built-in text-to-speech) with captions. The anchor lip-syncs; every 2–4 s his head flashes into the birthday face for about a second (sometimes spinning or ballooning), one whole line is read by their face, and in the haunted version the face stays for the last line. Without a face: crazy heads (cat, glowing eyes, cake, clown, alien, static). Secret Admirer never uses a face and shows the blurred "suspect". Optional live poll. |
 | blackout | Black screen, silence, then a whisper. |
 | candles | Light the candles, make a wish, they blow out. |
 | reveal | Blurred photo with clues, then "connection lost". |
@@ -87,6 +94,8 @@ are creepy, not ear-blasting.
 - Surprise ids are random and unguessable; play pages are `noindex`.
 - Link previews never spoil the surprise (each game has a neutral share title).
 - Only media uploaded through the app can be referenced by a surprise.
+- Faces are found on the creator's device; no photo is sent to a face-recognition service. Only the cut-out head is
+  uploaded, like any other photo, and only for games where the news is about the birthday person.
 - Prompt transforms ask for recognizable, wholesome edits and block obviously harmful prompts.
 - The create page reminds senders to only use photos and voices of people who'd be okay with it.
 

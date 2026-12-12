@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { drawCaseCard } from "@/lib/client/case-card";
+import { isPreview } from "@/lib/demo";
 import { getGame } from "@/lib/games";
 import { Confetti } from "../Confetti";
 import { formatDuration, sleep, statsOf, type StageProps } from "../shared";
@@ -222,9 +223,15 @@ export function Finale({ stage, cfg, audio, session }: StageProps<"finale">) {
               ? `This game has now reached ${depth} people. Don't be the one who breaks the chain.`
               : "The Game chose you. Now you choose someone."}
           </p>
-          <Link href={`/create?chain=${cfg.id}`} className="btn btn-primary btn-lg">
-            Pass The Game on →
-          </Link>
+          {isPreview(cfg) ? (
+            <Link href={`/create?game=${cfg.game}`} className="btn btn-primary btn-lg">
+              Make one for a friend →
+            </Link>
+          ) : (
+            <Link href={`/create?chain=${cfg.id}`} className="btn btn-primary btn-lg">
+              Pass The Game on →
+            </Link>
+          )}
         </section>
       </div>
     </div>

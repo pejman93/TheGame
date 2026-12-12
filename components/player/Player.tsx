@@ -100,15 +100,18 @@ export function Player({
 
   useEffect(() => {
     audio.preload({ main: cfg.voice.main, creepy: cfg.voice.creepy });
-    for (const p of cfg.photos) {
+    for (const src of [...cfg.photos.map((p) => p.url), cfg.head?.url]) {
+      if (!src) continue;
       const img = new Image();
-      img.src = p.url;
+      img.src = src;
     }
     return () => audio.stopAll();
   }, [audio, cfg]);
 
+  const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
     window.scrollTo(0, 0);
+    mainRef.current?.closest(".pv-body")?.scrollTo(0, 0); // inside a preview
     const t = stages[index]?.type;
     if (t === "finale-gate" || t === "finale") audio.stopDrone();
   }, [index, stages, audio]);
@@ -127,7 +130,7 @@ export function Player({
 
   const props = { cfg, audio, next, session, track };
   return (
-    <main className={`player ${isFinale ? "theme-finale" : `theme-${script.theme}`}`}>
+    <main ref={mainRef} className={`player ${isFinale ? "theme-finale" : `theme-${script.theme}`}`}>
       {script.hud && index > 0 && !isFinale && (
         <RealityMeter value={integrity} broken={stage.type === "fake-end" || stage.type === "glitch"} />
       )}

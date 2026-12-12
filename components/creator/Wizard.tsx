@@ -1,13 +1,16 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Eyes } from "@/components/brand/Eyes";
 import { Logo } from "@/components/brand/Logo";
 import { AudioEngine } from "@/lib/client/audio-engine";
 import { dataUrlToBlob, resizeImage } from "@/lib/client/image";
 import { saveTrap } from "@/lib/client/traps";
-import { GAMES, getGame } from "@/lib/games";
-import type { GameId, SurpriseInput } from "@/lib/types";
+import { SAMPLE, sampleConfig } from "@/lib/demo";
+import { FACE_SWAP_GAMES, GAMES, getGame } from "@/lib/games";
+import type { GameId, SurpriseConfig, SurpriseInput } from "@/lib/types";
+import { PreviewOverlay } from "@/components/preview/PreviewOverlay";
+import { HeadPicker, type HeadValue } from "./HeadPicker";
 import { MicRecorder } from "./MicRecorder";
 import { PhotoPicker, type PhotoValue } from "./PhotoPicker";
 
@@ -53,6 +56,10 @@ export function Wizard({
   const [showExtras, setShowExtras] = useState(false);
   const [party, setParty] = useState("");
   const [giftUrl, setGiftUrl] = useState("");
+  const [head, setHead] = useState<HeadValue | null>(null);
+  const [headOff, setHeadOff] = useState(false);
+  const [preview, setPreview] = useState<{ cfg: SurpriseConfig; title: string } | null>(null);
+  const [voiceUrls, setVoiceUrls] = useState<{ main?: string; creepy?: string }>({});
 
   const [creating, setCreating] = useState(false);
   const [status, setStatus] = useState("");
@@ -63,6 +70,22 @@ export function Wizard({
   const info = game ? getGame(game) : undefined;
   const name = recipient.trim() || "them";
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const faceSwap = game ? FACE_SWAP_GAMES.includes(game) : false;
+  const photoSrcs = photos
+    .filter((p): p is PhotoValue => Boolean(p))
+    .map((p) => (p.useGenerated && p.generated ? p.generated : p.originalUrl));
+
+  // Voice notes as local links, so the preview can play them before anything is uploaded.
+  useEffect(() => {
+    const main = mainVoice ? URL.createObjectURL(mainVoice) : undefined;
+    const creepy = creepyVoice ? URL.createObjectURL(creepyVoice) : undefined;
+    setVoiceUrls({ main, creepy });
+    return () => {
+      if (main) URL.revokeObjectURL(main);
+      if (creepy) URL.revokeObjectURL(creepy);
+    };
+  }, [mainVoice, creepyVoice]);
+  const closePreview = useCallback(() => setPreview(null), []);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -114,6 +137,11 @@ export function Wizard({
         voice.main = await upload(mainVoice);
       }
       if (creepyVoice) voice.creepy = await upload(creepyVoice);
+      let headUpload: SurpriseInput["head"];
+      if (faceSwap && head && !headOff) {
+        setStatus("Teaching the anchor a new face…");
+        headUpload = { url: await upload(head.blob), mouth: head.mouth };
+      }
       setStatus("Wrapping the gift…");
       const body: SurpriseInput = {
         game,
@@ -123,6 +151,7 @@ export function Wizard({
         message,
         jokes,
         photos: photoUrls,
+        head: headUpload,
         voice,
         unlockAt: when === "date" && date ? new Date(`${date}T00:00:00`).toISOString() : undefined,
         extras: party.trim() || giftUrl.trim() ? { party: party.trim() || undefined, giftUrl: giftUrl.trim() || undefined } : undefined,
@@ -190,6 +219,36 @@ export function Wizard({
 
   const last = step === STEPS.length - 1;
 
+  /** The surprise as it stands. Sample details fill whatever hasn't been reached yet. */
+  const openPreview = () => {
+    if (!game) return;
+    const passed = (s: StepId) => step > STEPS.indexOf(s);
+    const sample = sampleConfig(game);
+    const usePhotos = photoSrcs.length > 0;
+    const cfg = sampleConfig(game, {
+      recipientName: recipient.trim() || SAMPLE.recipientName,
+      senderName: sender.trim() || SAMPLE.senderName,
+      age: age && ageOk ? Number(age) : undefined,
+      message: message.trim() || SAMPLE.message,
+      jokes: jokes.length || passed("jokes") ? jokes : sample.jokes,
+      photos: usePhotos ? photoSrcs.map((url) => ({ url })) : passed("photos") ? [] : sample.photos,
+      head:
+        faceSwap && head && !headOff
+          ? { url: head.url, mouth: head.mouth }
+          : usePhotos || passed("photos")
+            ? undefined
+            : sample.head,
+      voice: voiceUrls,
+      extras: party.trim() || giftUrl.trim() ? { party: party.trim() || undefined, giftUrl: giftUrl.trim() || undefined } : undefined,
+    });
+    setPreview({ cfg, title: `What ${recipient.trim() || SAMPLE.recipientName} will see` });
+  };
+
+  const openDemo = (g: GameId) => {
+    const title = getGame(g)?.title ?? "Demo";
+    setPreview({ cfg: sampleConfig(g), title: `${title}: demo` });
+  };
+
   return (
     <div className="wizard">
       <header className="wiz-top">
@@ -203,6 +262,11 @@ export function Wizard({
         <div className="wiz-progress" aria-hidden>
           <div style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
         </div>
+        {game && step > 0 && (
+          <button type="button" className="pv-btn" onClick={openPreview}>
+            👀 Preview
+          </button>
+        )}
         <span className="wiz-count">
           {step + 1}/{STEPS.length}
         </span>
@@ -225,6 +289,13 @@ export function Wizard({
           <h1 className="wiz-q">{question[id].title}</h1>
           <p className="wiz-sub">{question[id].sub}</p>
 
+          {id === "game" && (
+            <button type="button" className="demo-cta top" onClick={() => openDemo(game ?? "the-game")}>
+              <span aria-hidden>▶</span>
+              {game ? `Play a 2-minute demo of ${info?.title}` : "Not sure? Play a 2-minute demo first"}
+              <small>See exactly what they&apos;ll get</small>
+            </button>
+          )}
           {id === "game" && (
             <div className="choice-list" role="radiogroup">
               {GAMES.filter((g) => g.available).map((g) => (
@@ -300,6 +371,16 @@ export function Wizard({
               transformEnabled={transformEnabled}
               firstLabel={game === "secret-admirer" ? "Photo of you" : undefined}
               onChange={(i, v) => setPhotos((prev) => prev.map((x, k) => (k === i ? v : x)))}
+            />
+          )}
+          {id === "photos" && faceSwap && (
+            <HeadPicker
+              sources={photoSrcs}
+              name={name}
+              value={head}
+              onChange={setHead}
+              off={headOff}
+              onOff={setHeadOff}
             />
           )}
 
@@ -482,6 +563,11 @@ export function Wizard({
         </div>
 
         <div className="wiz-actions">
+          {last && (
+            <button type="button" className="btn btn-quiet wide" onClick={openPreview}>
+              👀 Preview what {name === "them" ? "they" : name} will see
+            </button>
+          )}
           {error && <p className="form-error">{error}</p>}
           <button className="btn btn-primary btn-lg wide" type="submit" disabled={!valid[id] || creating}>
             {creating ? status || "Working…" : last ? "Create the surprise" : "Continue"}
@@ -493,6 +579,8 @@ export function Wizard({
           )}
         </div>
       </form>
+
+      {preview && <PreviewOverlay cfg={preview.cfg} title={preview.title} onClose={closePreview} />}
 
       {creating && (
         <div className="creating" role="status">

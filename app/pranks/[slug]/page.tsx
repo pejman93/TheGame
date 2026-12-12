@@ -5,7 +5,7 @@ import { Logo } from "@/components/brand/Logo";
 import { JsonLd } from "@/components/site/JsonLd";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { FAQ } from "@/lib/faq";
-import { getGame, PLAYABLE } from "@/lib/games";
+import { FACE_SWAP_GAMES, getGame, PLAYABLE } from "@/lib/games";
 import { SITE_URL } from "@/lib/site";
 
 export const dynamicParams = false;
@@ -83,9 +83,14 @@ export default async function PrankPage({ params }: { params: Promise<{ slug: st
           {g.flagship && <span className="tag big">Flagship</span>}
           <h1 className="display">{g.title}</h1>
           <p className="lead">{g.seo.intro}</p>
-          <Link href={create} className="btn btn-primary btn-lg">
-            Create it, free →
-          </Link>
+          <div className="hero-ctas">
+            <Link href={create} className="btn btn-primary btn-lg">
+              Create it, free →
+            </Link>
+            <Link href={`/demo/${g.id}`} className="btn btn-quiet btn-lg">
+              ▶ Play the demo
+            </Link>
+          </div>
           <p className="fine-print">Best for: {g.bestFor} · No app needed · Always ends happy</p>
         </section>
 
@@ -112,7 +117,11 @@ export default async function PrankPage({ params }: { params: Promise<{ slug: st
           <ul className="ingredients">
             <li>
               <strong>📸 A photo</strong>
-              <span>In the news, the clues and the finale.</span>
+              <span>
+                {FACE_SWAP_GAMES.includes(g.id)
+                  ? "Their face takes over the news anchor's head. Then the finale."
+                  : "In the news, the clues and the finale."}
+              </span>
             </li>
             <li>
               <strong>🎙️ Your voice</strong>
@@ -127,9 +136,12 @@ export default async function PrankPage({ params }: { params: Promise<{ slug: st
               <span>The last thing they read.</span>
             </li>
           </ul>
-          <div className="center">
+          <div className="center hero-ctas">
             <Link href={create} className="btn btn-primary btn-lg">
               Make it for someone →
+            </Link>
+            <Link href={`/demo/${g.id}`} className="btn btn-quiet btn-lg">
+              ▶ Try it first
             </Link>
           </div>
         </section>

@@ -14,6 +14,10 @@ song, your photos and your message.
    birthday message. Choose whether it opens right away or on their birthday (sealed with a countdown).
 3. **Send the link.** Say nothing. 😈
 
+Not sure what they'll get? Every prank has a **free demo** at `/demo/<game>` (play it yourself, optionally with
+your own selfie), and the creator has a **👀 Preview** button that plays the real thing with your photos and
+voice, before anything is uploaded.
+
 ### The voice arc
 Your voice note plays **normally** when they open the gift (then gets "interrupted"), comes back **twisted** in
 the middle (deep, demonic, backwards, glitching, whispering), and plays **normally and warmly** again at the
@@ -35,8 +39,15 @@ finale before the birthday song. All effects run live in the browser with the We
 | 🚀 Mission Control | Coming soon | A launch that keeps failing | Lift-off into a new year |
 | 🎤 The Rigged Quiz Show | Coming soon | A host who roasts every answer | The jackpot is the surprise |
 
-Every game also has a **fake breaking-news broadcast** about the birthday person, with their photo, a news
-ticker made from your inside jokes and an anchor who says their name out loud.
+Every game also has a **fake breaking-news broadcast** about the birthday person: a studio with an anchor at his
+desk, their photo "on the scene", a ticker made from your inside jokes, and an anchor who says their name out loud.
+Every few seconds **the anchor's head turns into theirs** (and talks, with a puppet jaw), and one whole line is
+read by their face. No face in the photo? The head turns into something crazy instead (a tuxedo cat, glowing
+eyes, a cake, a clown, an alien, static). In Secret Admirer it never uses a face, so the mystery survives.
+
+The face is found and cut out **on the creator's own phone** (`lib/client/face.ts`, a tiny face detector with 68
+landmarks, loaded only when a photo is added). Only the finished cut-out, a ~20 KB image, is uploaded. The
+creator can drag the oval, change the size, tilt and mouth line, or switch the swap off.
 
 Every game takes 3–6 minutes, has a hidden 🎈 "skip to the surprise" button, and always ends happy.
 
@@ -91,6 +102,16 @@ faster, add the domain in Google Search Console and submit `https://<your domain
 
 Never commit API keys. They only live in Vercel's environment variables (or your local `.env.local`).
 
+## News studio art
+The studio and the (fictional) anchor were generated in Figma (file: "The Game – Breaking news art"), then
+exported to `public/news/`. The anchor's head was found with the same face finder, so his own cut-out
+(`anchor-head.webp`, used for lip-sync) sits exactly on top; the numbers are in `lib/news-art.ts`. The demo's
+sample birthday person ("Sam", `public/demo/`) is also a Figma-generated, fictional face. To replace the art,
+export a new 16:9 studio, run the face finder on it, and update `lib/news-art.ts`.
+
+Face detection: [@vladmandic/face-api](https://github.com/vladmandic/face-api) (MIT). Its tiny detector and
+landmark models are served from `public/models/face/`.
+
 ## Brand assets
 - App icon (pixel-art gift box with glowing cat eyes): `public/brand/app-icon-1024.png`, the master for the
   App Store and any other size. The browser tab, home-screen and link-preview images in `app/` are made from it.
@@ -104,6 +125,7 @@ app/
   pranks/                  one public page per prank (for search engines)
   create/page.tsx          sender: step-by-step creator (one question per screen)
   play/[id]/page.tsx       receiver: plays the surprise
+  demo/[game]/page.tsx     free demo of each prank (sample details, optional selfie)
   watch/[id]/page.tsx      sender: Mission Control (private, signed link)
   sitemap.ts, robots.ts    search engine files
   api/upload               stores a photo or voice clip
@@ -113,13 +135,17 @@ app/
   api/media/[...key]       serves local files in development
 components/
   brand/                   logo and the animated cat-eyes mark
-  creator/                 step-by-step wizard, photo picker, mic recorder
-  player/                  game engine, stages, finale, case file, confetti
+  creator/                 step-by-step wizard, photo picker, face finder card + editor, mic recorder
+  preview/                 full-screen preview layer and the demo player
+  player/                  game engine, stages, talking heads, crazy heads, finale, case file, confetti
   watch/                   Mission Control and "your traps"
   site/                    footer and structured data
 games/                     one script per game (list of stages)
 lib/
   client/audio-engine.ts   voice effects, sound effects, birthday song
+  client/face.ts           finds a face and cuts out the head (on the device)
+  news-art.ts              the studio picture and where the anchor's head is
+  demo.ts                  sample details for previews and demos
   games.ts                 game catalog
   storage.ts               Vercel Blob / local storage
   kv.ts                    optional Redis: tracking mode, counters, rate limits

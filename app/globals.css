@@ -3767,3 +3767,812 @@ textarea {
     gap: 56px;
   }
 }
+
+/* ================================================================== v4: news studio + talking heads */
+.tv-screen.studio {
+  background: #06102a;
+}
+
+.studio-cam {
+  position: absolute;
+  inset: 0;
+  transform-origin: 28% 32%;
+  animation: cam-push 16s ease-in-out infinite alternate;
+}
+
+@keyframes cam-push {
+  to {
+    transform: scale(1.08);
+  }
+}
+
+.tv-screen .studio-cam img {
+  animation: none;
+}
+
+.studio-bg {
+  position: absolute;
+  inset: 0;
+  user-select: none;
+}
+
+.anchor-slot {
+  position: absolute;
+}
+
+/* A cut-out head whose chin drops like a puppet jaw while it talks. */
+.th {
+  position: absolute;
+  inset: 0;
+}
+
+.th img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+
+.th-jaw {
+  clip-path: polygon(
+    15% calc(var(--mouth) * 100% - 1%),
+    85% calc(var(--mouth) * 100% - 1%),
+    72% 100%,
+    28% 100%
+  );
+}
+
+.th-gap {
+  position: absolute;
+  left: 34%;
+  width: 32%;
+  top: calc(var(--mouth) * 100% - 1.5%);
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 30%, #4a0f12, #140303 72%);
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+}
+
+.th.talking .th-jaw {
+  animation: th-jaw 0.9s linear infinite;
+}
+
+.th.talking .th-gap {
+  animation: th-gap 0.9s linear infinite;
+}
+
+/* The anchor's own head talks more politely. */
+.th-anchor .th-gap {
+  left: 37%;
+  width: 26%;
+  height: 3.4%;
+}
+
+.th-anchor.talking .th-jaw {
+  animation-name: th-jaw-soft;
+}
+
+@keyframes th-jaw {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  12% {
+    transform: translateY(5%);
+  }
+  24% {
+    transform: translateY(1%);
+  }
+  38% {
+    transform: translateY(6.5%);
+  }
+  50% {
+    transform: translateY(1.5%);
+  }
+  64% {
+    transform: translateY(5.5%);
+  }
+  78% {
+    transform: translateY(0.5%);
+  }
+  88% {
+    transform: translateY(4%);
+  }
+}
+
+@keyframes th-jaw-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  12% {
+    transform: translateY(2.4%);
+  }
+  24% {
+    transform: translateY(0.4%);
+  }
+  38% {
+    transform: translateY(3.2%);
+  }
+  50% {
+    transform: translateY(0.7%);
+  }
+  64% {
+    transform: translateY(2.6%);
+  }
+  78% {
+    transform: translateY(0.2%);
+  }
+  88% {
+    transform: translateY(1.9%);
+  }
+}
+
+@keyframes th-gap {
+  0%,
+  100% {
+    transform: scaleY(0);
+  }
+  12% {
+    transform: scaleY(0.77);
+  }
+  24% {
+    transform: scaleY(0.15);
+  }
+  38% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.23);
+  }
+  64% {
+    transform: scaleY(0.85);
+  }
+  78% {
+    transform: scaleY(0.08);
+  }
+  88% {
+    transform: scaleY(0.62);
+  }
+}
+
+/* The birthday face, a size bigger than the anchor's, so nothing peeks out. */
+.th-face {
+  transform: translateY(-6%) scale(1.34);
+  transform-origin: 50% 80%;
+}
+
+.th-face img {
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+}
+
+.th-face.talking {
+  animation: th-bob 1.6s ease-in-out infinite;
+}
+
+.th-face.th-spin {
+  animation: th-spin 0.9s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+
+.th-face.th-big {
+  animation: th-big 1.1s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes th-bob {
+  0%,
+  100% {
+    transform: translateY(-6%) scale(1.34) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-7%) scale(1.34) rotate(2.5deg);
+  }
+}
+
+@keyframes th-spin {
+  from {
+    transform: translateY(-6%) scale(1.34) rotate(0deg);
+  }
+  to {
+    transform: translateY(-6%) scale(1.34) rotate(720deg);
+  }
+}
+
+@keyframes th-big {
+  0% {
+    transform: translateY(-6%) scale(1.34);
+  }
+  45% {
+    transform: translateY(-16%) scale(2.2);
+  }
+  100% {
+    transform: translateY(-9%) scale(1.7);
+  }
+}
+
+/* The moment of the swap. */
+.tv-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.85) 0 2px, rgba(255, 255, 255, 0.15) 2px 6px);
+  mix-blend-mode: screen;
+  animation: tv-flash 0.32s ease-out forwards;
+}
+
+@keyframes tv-flash {
+  0% {
+    opacity: 0.9;
+    transform: translateX(-2%);
+  }
+  35% {
+    opacity: 0.45;
+    transform: translateX(2%);
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* "Over the shoulder" picture box, like real news. */
+.ots {
+  position: absolute;
+  z-index: 2;
+  left: 58.5%;
+  top: 9%;
+  width: 36%;
+  animation: ots-in 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) 0.3s both;
+}
+
+@keyframes ots-in {
+  from {
+    opacity: 0;
+    transform: translateX(14%) scale(0.92);
+  }
+}
+
+.ots-pic {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: #0b1630;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
+}
+
+.ots-suspect .ots-pic img {
+  filter: blur(10px) grayscale(0.6) contrast(1.2);
+  transform: scale(1.2);
+  animation: none;
+}
+
+.ots-ph {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: clamp(1.6rem, 7vw, 3rem);
+}
+
+.ots-label {
+  display: inline-block;
+  margin-top: 4px;
+  background: #d90429;
+  color: #fff;
+  font-weight: 900;
+  font-size: clamp(0.5rem, 1.9vw, 0.72rem);
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+}
+
+.news-haunt .ots-label {
+  background: #6b0000;
+}
+
+/* What the head becomes when there's no face to borrow. */
+.cz {
+  position: absolute;
+  left: -22%;
+  right: -22%;
+  top: -16%;
+  bottom: -8%;
+  display: grid;
+  place-items: center;
+  animation: cz-pop 0.35s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+
+@keyframes cz-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-25deg);
+  }
+}
+
+.cz svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.cz-mouth {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+.cz.talking .cz-mouth {
+  animation: cz-talk 0.28s ease-in-out infinite alternate;
+}
+
+@keyframes cz-talk {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1.5);
+  }
+}
+
+.cz-void,
+.cz-static {
+  width: 84%;
+  aspect-ratio: 0.8;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.cz-void {
+  background: radial-gradient(ellipse at 50% 40%, #171717, #000 70%);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.8);
+}
+
+.cz-void .eyes {
+  width: 84%;
+  height: auto;
+}
+
+.cz-static {
+  background: repeating-radial-gradient(circle at 30% 40%, #ddd 0 1px, #222 1px 3px), #444;
+  animation: jolt 0.08s steps(2) infinite;
+}
+
+.cz-static span {
+  background: #000;
+  color: #fff;
+  font-size: clamp(0.4rem, 1.6vw, 0.7rem);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  padding: 2px 5px;
+}
+
+.cz-emoji {
+  animation: cz-wobble 1.1s ease-in-out infinite alternate;
+}
+
+.cz.talking .cz-emoji {
+  animation-duration: 0.45s;
+}
+
+@keyframes cz-wobble {
+  from {
+    transform: rotate(-8deg) scale(1);
+  }
+  to {
+    transform: rotate(8deg) scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-cam {
+    animation: none;
+  }
+}
+
+/* ================================================================== v4: face card, editor, previews, demo */
+.spinner {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 8px;
+  vertical-align: -0.1em;
+  border: 2px solid rgba(239, 233, 223, 0.2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* A close-up of the anchor, wherever the face swap is previewed. */
+.news-mini {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--border), 0 10px 30px -12px rgba(0, 0, 0, 0.8);
+}
+
+.news-mini .tv-screen {
+  aspect-ratio: 4 / 3;
+}
+
+/* Keep the studio layer 16:9 (so the head lines up), centered on the anchor and zoomed in. */
+.news-mini .studio-cam {
+  animation: none;
+  left: 13.2%;
+  right: auto;
+  width: 133.333%;
+  transform: translateY(18%) scale(2.1);
+  transform-origin: 27.6% 27.5%;
+}
+
+.news-mini-tag {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  background: #d90429;
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  animation: blink 1.4s steps(2) infinite;
+}
+
+.head-card {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 16px;
+  align-items: center;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(217, 4, 41, 0.08), rgba(242, 194, 48, 0.04));
+}
+
+.head-text strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.head-text p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.head-text .pill-row {
+  margin-top: 10px;
+}
+
+@media (max-width: 380px) {
+  .head-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The face editor. */
+.head-modal {
+  z-index: 70;
+  overflow-y: auto;
+  align-items: start;
+}
+
+.he-card {
+  width: 100%;
+  max-width: 440px;
+  text-align: left;
+  display: grid;
+  gap: 12px;
+}
+
+.he-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+}
+
+.he-card .muted {
+  margin: 0;
+}
+
+.he-thumbs {
+  display: flex;
+  gap: 8px;
+}
+
+.he-thumb {
+  appearance: none;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: none;
+  cursor: pointer;
+}
+
+.he-thumb.on {
+  border-color: var(--accent);
+}
+
+.he-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.he-stage {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  max-height: 46vh;
+}
+
+.he-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.he-oval {
+  position: absolute;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.he-mouth {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  height: 0;
+  border-top: 2px dashed #ff5fa2;
+}
+
+.he-controls {
+  display: grid;
+  gap: 6px;
+}
+
+.he-controls label {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.he-controls input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.he-preview {
+  width: 150px;
+  justify-self: center;
+}
+
+/* Preview buttons in the creator. */
+.pv-btn {
+  appearance: none;
+  border: 1px solid rgba(242, 194, 48, 0.45);
+  background: rgba(242, 194, 48, 0.08);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.demo-cta {
+  appearance: none;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-items: center;
+  width: 100%;
+  margin-top: 14px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  border: 1px dashed rgba(242, 194, 48, 0.45);
+  background: rgba(242, 194, 48, 0.05);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.demo-cta > span {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: 0.9rem;
+}
+
+.demo-cta small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.demo-cta.top {
+  margin: 0 0 14px;
+}
+
+/* The preview layer: the real game, full screen, over the creator. */
+.pv {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+  animation: fadeIn 0.25s ease;
+}
+
+.pv-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 8px 0 12px;
+  background: #111;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #eee;
+  font-size: 0.85rem;
+}
+
+.pv-chip {
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 5px;
+}
+
+.pv-title {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pv-x {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.pv-body {
+  position: relative;
+  flex: 1;
+  overflow-y: auto;
+  /* Makes this box the containing block for the game's fixed, full-screen scenes. */
+  transform: translateZ(0);
+}
+
+.pv-body .player {
+  min-height: 100%;
+}
+
+.pv .preview-badge {
+  display: none;
+}
+
+/* The public demo page. */
+.demo-intro {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 18px 40px;
+  background: radial-gradient(60% 40% at 50% 0%, rgba(242, 194, 48, 0.07), transparent 70%), var(--bg);
+}
+
+.demo-card {
+  width: 100%;
+  max-width: 460px;
+  display: grid;
+  gap: 16px;
+  text-align: center;
+}
+
+.demo-card .lead {
+  margin: 0;
+}
+
+.demo-card .field {
+  text-align: left;
+}
+
+.demo-selfie {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  padding: 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: rgba(239, 233, 223, 0.03);
+}
+
+.demo-selfie p {
+  margin: 4px 0 10px;
+}
+
+.demo-selfie .btn.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.demo-note {
+  margin: 8px 0 0 !important;
+  color: var(--ok);
+}
+
+.demo-run {
+  position: relative;
+}
+
+.demo-exit {
+  position: fixed;
+  z-index: 45;
+  top: 10px;
+  left: 10px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--accent-fg);
+  background: var(--accent);
+  border-radius: 6px;
+  padding: 4px 8px;
+  opacity: 0.85;
+}
+
+.demo-run .preview-badge {
+  display: none;
+}
